@@ -6,7 +6,7 @@ cd "$PROJETO_DIR"
 
 case "$1" in
   pull)
-    git pull origin main
+    git pull origin master
     ;;
   build)
     npm install
