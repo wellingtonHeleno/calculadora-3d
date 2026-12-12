@@ -1,0 +1,382 @@
+<div class="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8 font-sans">
+  <div class="max-w-7xl mx-auto">
+    <!-- Cabeçalho -->
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+      <div>
+        <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight">
+          MakerCost <span class="text-emerald-400">3D</span>
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">
+          Precificação completa de impressões 3D com depreciação, perdas, acabamento e taxas.
+        </p>
+      </div>
+
+      <!-- Seletor Rápido de Impressora -->
+      <div class="flex flex-wrap gap-2">
+        @for (perfil of perfisImpressora; track perfil.id) {
+          <button
+            type="button"
+            (click)="selecionarPerfil(perfil.id)"
+            [class]="perfilSelecionadoId() === perfil.id
+              ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+              : 'bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-500'"
+            class="px-3 py-1.5 rounded-lg border text-xs font-medium transition">
+            {{ perfil.nome }}
+          </button>
+        }
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+      <!-- Coluna Esquerda: Variáveis de Entrada -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- Card 0: Projeto -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-4">
+            01. Identificação do Projeto
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-xs text-slate-400 mb-1">Nome da Peça / Pedido</label>
+              <input
+                type="text"
+                [ngModel]="nomePeca()"
+                (ngModelChange)="nomePeca.set($event)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Qtd. de Peças na Mesa</label>
+              <input
+                type="number"
+                min="1"
+                [ngModel]="quantidade()"
+                (ngModelChange)="quantidade.set(+$event || 1)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 1: Filamento -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">
+              02. Material & Perdas (Slicer)
+            </h2>
+            <div class="flex flex-wrap gap-1.5">
+              @for (mat of materiaisPreset; track mat.nome) {
+                <button
+                  type="button"
+                  (click)="aplicarMaterial(mat.precoKg)"
+                  class="text-xs px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                  {{ mat.nome }} (R$ {{ mat.precoKg }})
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Peso Líquido (g)</label>
+              <input
+                type="number"
+                min="0"
+                [ngModel]="pesoPecaGramas()"
+                (ngModelChange)="pesoPecaGramas.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Suporte / Purga (g)</label>
+              <input
+                type="number"
+                min="0"
+                [ngModel]="pesoSuportePurgaGramas()"
+                (ngModelChange)="pesoSuportePurgaGramas.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Preço Rolo 1kg (R$)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                [ngModel]="precoRoloKg()"
+                (ngModelChange)="precoRoloKg.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Margem Falha (%)</label>
+              <input
+                type="number"
+                min="0"
+                [ngModel]="taxaFalhaDesperdicio()"
+                (ngModelChange)="taxaFalhaDesperdicio.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 2: Tempo, Energia e Máquina -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-4">
+            03. Tempo, Energia & Depreciação
+          </h2>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Tempo (Horas)</label>
+              <input
+                type="number"
+                min="0"
+                [ngModel]="horasImpressao()"
+                (ngModelChange)="horasImpressao.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Tempo (Minutos)</label>
+              <input
+                type="number"
+                min="0"
+                max="59"
+                [ngModel]="minutosImpressao()"
+                (ngModelChange)="minutosImpressao.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Consumo Médio (W)</label>
+              <input
+                type="number"
+                min="0"
+                [ngModel]="potenciaWatts()"
+                (ngModelChange)="potenciaWatts.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Tarifa Energia (R$/kWh)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                [ngModel]="tarifaKwh()"
+                (ngModelChange)="tarifaKwh.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Valor Impressora (R$)</label>
+              <input
+                type="number"
+                min="0"
+                [ngModel]="valorImpressora()"
+                (ngModelChange)="valorImpressora.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Vida Útil (Horas)</label>
+              <input
+                type="number"
+                min="1"
+                [ngModel]="vidaUtilHoras()"
+                (ngModelChange)="vidaUtilHoras.set(+$event || 1)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs text-slate-400 mb-1">Manutenção / Bicos / Peças (R$/hora)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.05"
+                [ngModel]="custoManutencaoHora()"
+                (ngModelChange)="custoManutencaoHora.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 3: Pós-Processamento e Venda -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-4">
+            04. Acabamento, Insumos & Margem
+          </h2>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Mão de Obra (min)</label>
+              <input
+                type="number"
+                min="0"
+                [ngModel]="minutosMaoDeObra()"
+                (ngModelChange)="minutosMaoDeObra.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Sua Hora Técnica (R$)</label>
+              <input
+                type="number"
+                min="0"
+                [ngModel]="valorHoraTrabalho()"
+                (ngModelChange)="valorHoraTrabalho.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Insumos Extras (R$)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.10"
+                placeholder="Argola, primer, tinta..."
+                [ngModel]="insumosExtras()"
+                (ngModelChange)="insumosExtras.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Embalagem (R$)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.10"
+                [ngModel]="embalagem()"
+                (ngModelChange)="embalagem.set(+$event || 0)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-800">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs text-slate-400">Presets de Canal de Venda:</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" (click)="aplicarCanalVenda(0, 0)" class="text-xs px-2 py-1 rounded bg-slate-800 hover:bg-slate-700">Direto / Pix (0%)</button>
+                <button type="button" (click)="aplicarCanalVenda(14, 4)" class="text-xs px-2 py-1 rounded bg-slate-800 hover:bg-slate-700">Shopee (14% + R$4)</button>
+                <button type="button" (click)="aplicarCanalVenda(16.5, 6)" class="text-xs px-2 py-1 rounded bg-slate-800 hover:bg-slate-700">Mercado Livre (16.5% + R$6)</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Margem de Lucro (%)</label>
+                <input
+                  type="number"
+                  min="0"
+                  [ngModel]="margemLucro()"
+                  (ngModelChange)="margemLucro.set(+$event || 0)"
+                  class="w-full bg-slate-950 border border-emerald-500/50 rounded-lg px-3 py-2 text-sm text-emerald-300 font-semibold focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Comissão Plataforma (%)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="90"
+                  step="0.5"
+                  [ngModel]="taxaPlataforma()"
+                  (ngModelChange)="taxaPlataforma.set(+$event || 0)"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Taxa Fixa por Item (R$)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.50"
+                  [ngModel]="taxaFixaPlataforma()"
+                  (ngModelChange)="taxaFixaPlataforma.set(+$event || 0)"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Coluna Direita: Resumo Financeiro -->
+      <div class="lg:col-span-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 sticky top-6 space-y-6">
+          <div>
+            <span class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">
+              Preço Sugerido ao Cliente
+            </span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <div>
+                <p class="text-xs text-slate-400">Unitário</p>
+                <p class="text-3xl font-bold text-white">
+                  {{ precoFinalUnitario() | currency:'BRL' }}
+                </p>
+              </div>
+              @if (quantidade() > 1) {
+                <div class="text-right">
+                  <p class="text-xs text-slate-400">Lote ({{ quantidade() }} un.)</p>
+                  <p class="text-xl font-semibold text-emerald-400">
+                    {{ precoFinalLote() | currency:'BRL' }}
+                  </p>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Barra de Composição de Custos -->
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1.5">
+              <span>Composição do Custo</span>
+              <span>{{ custoProducaoLote() | currency:'BRL' }}</span>
+            </div>
+            <div class="h-2.5 w-full bg-slate-800 rounded-full overflow-hidden flex">
+              <div [style.width.%]="composicaoPercentual().filamento" class="bg-emerald-500" title="Filamento"></div>
+              <div [style.width.%]="composicaoPercentual().energia" class="bg-amber-400" title="Energia"></div>
+              <div [style.width.%]="composicaoPercentual().maquina" class="bg-sky-500" title="Depreciação/Manutenção"></div>
+              <div [style.width.%]="composicaoPercentual().trabalho" class="bg-purple-500" title="Acabamento/Insumos"></div>
+            </div>
+          </div>
+
+          <!-- Detalhamento -->
+          <ul class="space-y-2.5 text-sm border-t border-slate-800 pt-4">
+            <li class="flex justify-between text-slate-300">
+              <span class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                Filamento ({{ pesoTotalComPerda().toFixed(0) }}g)
+              </span>
+              <span>{{ custoFilamento() | currency:'BRL' }}</span>
+            </li>
+            <li class="flex justify-between text-slate-300">
+              <span class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                Energia ({{ tempoTotalHoras().toFixed(1) }}h)
+              </span>
+              <span>{{ custoEnergia() | currency:'BRL' }}</span>
+            </li>
+            <li class="flex justify-between text-slate-300">
+              <span class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                Depreciação & Manut.
+              </span>
+              <span>{{ custoDepreciacaoManutencao() | currency:'BRL' }}</span>
+            </li>
+            <li class="flex justify-between text-slate-300">
+              <span class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                Pós-proc. & Insumos
+              </span>
+              <span>{{ custoPosProcessamento() | currency:'BRL' }}</span>
+            </li>
+            <li class="flex justify-between font-medium text-slate-200 pt-2 border-t border-slate-800">
+              <span>Custo Unitário Real</span>
+              <span>{{ custoUnitario() | currency:'BRL' }}</span>
+            </li>
+            <li class="flex justify-between font-semibold text-emerald-400">
+              <span>Lucro Líquido Estimado</span>
+              <span>{{ lucroLiquidoLote() | currency:'BRL' }}</span>
+            </li>
+          </ul>
+
+          <button
+            type="button"
+            (click)="copiarOrcamento()"
+            class="w-full py-3 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2
+                   bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer">
+            @if (copiado()) {
+              <span>✓ Orçamento Copiado!</span>
+            } @else {
+              <span>Copiar Orçamento (WhatsApp)</span>
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
